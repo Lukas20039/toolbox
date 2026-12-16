@@ -1,5 +1,5 @@
 # Deno is required by yt-dlp to solve YouTube's JavaScript challenges.
-FROM denoland/deno:bin-2.9.8 AS deno
+FROM denoland/deno:bin-2.9.9 AS deno
 
 FROM python:3.12-slim-trixie
 
