@@ -256,13 +256,31 @@
   <!-- Pizzateig -->
   <section class="tool" data-keywords="pizza teig pizzateig rechner germ hefe hydration napoletana new york dough">
     <h2>🍕 Pizzateig-Rechner</h2>
-    <p class="desc">Style, Hydration und Teigmenge wählen, der Rest wird berechnet. Ohne Öl.</p>
+    <p class="desc">Mehlmenge, Pizzen oder Teigmenge angeben, der Rest wird berechnet. Ohne Öl.</p>
     <div class="row">
       <select id="pz-style" onchange="pizzaStyle()"></select>
     </div>
     <div class="row">
-      <label>Teigmenge (g)</label>
-      <input id="pz-total" type="number" value="1000" min="50" step="10" oninput="pizza()">
+      <label for="pz-mode">Berechnen nach</label>
+      <select id="pz-mode" onchange="pizza()">
+        <option value="flour">Mehlmenge</option>
+        <option value="balls">Anzahl Pizzen × Gewicht</option>
+        <option value="total">Teigmenge gesamt</option>
+      </select>
+    </div>
+    <div class="row" data-pz-mode="flour">
+      <label for="pz-flour">Mehl (g)</label>
+      <input id="pz-flour" type="number" value="1000" min="1" step="any" oninput="pizza()">
+    </div>
+    <div class="row hidden" data-pz-mode="balls">
+      <input id="pz-count" type="number" value="4" min="1" step="1" aria-label="Anzahl Pizzen" oninput="pizza()">
+      <label for="pz-ball">Pizzen zu je</label>
+      <input id="pz-ball" type="number" value="250" min="1" step="any" aria-label="Gramm pro Pizza" oninput="pizza()">
+      <label for="pz-ball">g</label>
+    </div>
+    <div class="row hidden" data-pz-mode="total">
+      <label for="pz-total">Teigmenge (g)</label>
+      <input id="pz-total" type="number" value="1000" min="1" step="any" oninput="pizza()">
     </div>
     <div class="row">
       <label>Hydration</label>
@@ -710,13 +728,19 @@ function pizzaStyle() {
 
 function pizza() {
   const s = PIZZA_STYLES[$('pz-style').value];
-  const total = parseFloat($('pz-total').value), hyd = +$('pz-hyd').value;
+  const mode = $('pz-mode').value, hyd = +$('pz-hyd').value;
+  document.querySelectorAll('[data-pz-mode]').forEach(el => el.classList.toggle('hidden', el.dataset.pzMode !== mode));
   const dry = document.querySelector('input[name=pz-yeast]:checked').value === 'dry';
   const yeastPct = +$('pz-ferm').value / (dry ? 3 : 1);
   $('pz-hyd-val').textContent = hyd + ' %';
   $('pz-hint').textContent = `Empfohlen für ${s.name}: ${s.min}–${s.max} % Hydration · ${s.hint}`;
-  if (!(total > 0)) return setOut('pz-out', '');
-  const flour = total / (1 + (hyd + s.salt + s.sugar + yeastPct) / 100);
+  const count = +$('pz-count').value, ball = +$('pz-ball').value;
+  if (mode === 'balls' && !(Number.isInteger(count) && count > 0 && ball > 0)) return setOut('pz-out', '');
+  const factor = 1 + (hyd + s.salt + s.sugar + yeastPct) / 100; // Teig pro g Mehl
+  const flour = mode === 'flour' ? +$('pz-flour').value
+    : (mode === 'balls' ? count * ball : +$('pz-total').value) / factor;
+  if (!(flour > 0)) return setOut('pz-out', '');
+  const total = flour * factor;
   const g = (x, d = 0) => x.toLocaleString('de-AT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const p = x => g(x, x < 1 ? 2 : 1).padStart(6) + ' %';
   const yeast = flour * yeastPct / 100;
@@ -730,7 +754,8 @@ function pizza() {
   const unit = dry ? `${g(yeast / 7, 2)} Packerl à 7 g` : `${g(yeast / 42, 2)} Würfel à 42 g`;
   setOut('pz-out',
     rows.map(([n, v, pc]) => `${n.padEnd(13)}${(v + ' g').padStart(9)}  ${p(pc)}`).join('\n') +
-    `\n\n${'Teig gesamt'.padEnd(13)}${(g(total) + ' g').padStart(9)}\nGerm ≈ ${unit}` +
+    `\n\n${'Teig gesamt'.padEnd(13)}${(g(total) + ' g').padStart(9)}` +
+    (mode === 'balls' ? `  (${count} × ${ball.toLocaleString('de-AT')} g)` : '') + `\nGerm ≈ ${unit}` +
     (yeast < 1 ? '\nTipp: Kleine Germmengen in etwas vom Wasser auflösen.' : ''));
 }
 pizzaStyle();

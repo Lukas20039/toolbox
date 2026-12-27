@@ -32,7 +32,8 @@ def test_sha256(page):
 def test_pizza_dough_neapolitan_fresh_and_dry_yeast(page):
     page.goto("/")
     out = page.locator("#pz-out")
-    # Default: Neapolitanisch, 1000 g, 62 %, 2,8 % Salz, 0,25 % frische Germ
+    page.select_option("#pz-mode", "total")
+    # Neapolitanisch, 1000 g Teig, 62 %, 2,8 % Salz, 0,25 % frische Germ
     expect(out).to_contain_text(re.compile(r"Mehl\s+606 g"))
     expect(out).to_contain_text(re.compile(r"Wasser\s+376 g"))
     expect(out).to_contain_text(re.compile(r"Salz\s+17,0 g"))
@@ -52,11 +53,43 @@ def test_pizza_dough_style_hydration_and_amount(page):
     page.select_option("#pz-style", "teglia")
     expect(page.locator("#pz-hyd-val")).to_have_text("78 %")
     expect(page.locator("#pz-out")).not_to_contain_text("Zucker")
+    page.select_option("#pz-mode", "total")
     page.fill("#pz-total", "500")
     page.locator("#pz-hyd").fill("70")
     # 500 / (1 + 0,70 + 0,025 + 0,003) = 289,35 g Mehl
     expect(page.locator("#pz-out")).to_contain_text(re.compile(r"Mehl\s+289 g"))
     expect(page.locator("#pz-out")).to_contain_text(re.compile(r"Wasser\s+203 g"))
+
+
+def test_pizza_dough_from_flour(page):
+    page.goto("/")
+    out = page.locator("#pz-out")
+    # Default: Mehlmenge; Neapolitanisch 62 % / 2,8 % / 0,25 %
+    expect(page.locator("#pz-flour")).to_be_visible()
+    expect(page.locator("#pz-total")).to_be_hidden()
+    expect(page.locator("#pz-count")).to_be_hidden()
+    page.fill("#pz-flour", "500")
+    expect(out).to_contain_text(re.compile(r"Mehl\s+500 g"))
+    expect(out).to_contain_text(re.compile(r"Wasser\s+310 g"))
+    expect(out).to_contain_text(re.compile(r"Salz\s+14,0 g"))
+    expect(out).to_contain_text(re.compile(r"Teig gesamt\s+825 g"))
+    page.fill("#pz-flour", "")
+    expect(out).to_have_text("")
+
+
+def test_pizza_dough_from_count_and_weight(page):
+    page.goto("/")
+    out = page.locator("#pz-out")
+    page.select_option("#pz-mode", "balls")
+    expect(page.locator("#pz-flour")).to_be_hidden()
+    page.fill("#pz-count", "6")
+    page.fill("#pz-ball", "280")
+    # 1680 / 1,6505 = 1017,9 g Mehl
+    expect(out).to_contain_text(re.compile(r"Mehl\s+1[.\s]?018 g"))
+    expect(out).to_contain_text(re.compile(r"Teig gesamt\s+1[.\s]?680 g"))
+    expect(out).to_contain_text("6 × 280 g")
+    page.fill("#pz-count", "0")
+    expect(out).to_have_text("")
 
 
 def test_search_filters_tools(page):
